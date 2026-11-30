@@ -60,7 +60,10 @@ int main() {
 
 		char buffer[1024];
 	
-		recv(client_fd, buffer, sizeof(buffer), 0);
+		ssize_t read_bytes = recv(client_fd, buffer, sizeof(buffer), 0);
+
+		if (read_bytes == 0) {break;}
+
 		const char* message = "+PONG\r\n";
 	
 		send(client_fd, message, strlen(message), 0);
