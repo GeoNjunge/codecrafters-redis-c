@@ -56,30 +56,32 @@ int main() {
 	printf("Waiting for a client to connect...\n");
 	client_addr_len = sizeof(client_addr);
 	
-	while (true) {
-		int client_fd = accept(server_fd, (struct sockaddr *) &client_addr, &client_addr_len);
-		printf("Client connected\r\n");
-
-		pid_t pid = fork();
-		assert(pid != -1);
-		if (pid == 0) {
-			assert(close(server_fd) == 0);
-
-			char buffer[1024];
-
-			while (1) {
-				ssize_t read_bytes = recv(client_fd, buffer, sizeof(buffer), 0);
+		while (true) {
+			int client_fd = accept(server_fd, (struct sockaddr *) &client_addr, &client_addr_len);
+			printf("Client connected\r\n");
 	
-				if (read_bytes <= 0) break;
-	
-				const char* message = "+PONG\r\n";
+			pid_t pid = fork();
+			assert(pid != -1);
+			if (pid == 0) {
+				assert(close(server_fd) == 0);
+
+				char buffer[1024];
+
+				while (1) {
+					ssize_t read_bytes = recv(client_fd, buffer, sizeof(buffer), 0);
 		
-				send(client_fd, message, strlen(message), 0);
+					if (read_bytes <= 0) break;
+	
+					const char* message = "+PONG\r\n";
+		
+					send(client_fd, message, strlen(message), 0);
+				}
 			}
-		}
 
 		close(server_fd);
+		}
 	}
+
 
 	return 0;
 }
