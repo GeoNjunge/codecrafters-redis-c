@@ -59,14 +59,16 @@ int main() {
 		printf("Client connected\n");
 
 		char buffer[1024];
-	
-		ssize_t read_bytes = recv(client_fd, buffer, sizeof(buffer), 0);
 
-		if (read_bytes <= 0) break;
+		while (1) {
+			ssize_t read_bytes = recv(client_fd, buffer, sizeof(buffer), 0);
 
-		const char* message = "+PONG\r\n";
+			if (read_bytes <= 0) break;
+
+			const char* message = "+PONG\r\n";
 	
-		send(client_fd, message, strlen(message), 0);
+			send(client_fd, message, strlen(message), 0);
+		}
 	}
 
 	
