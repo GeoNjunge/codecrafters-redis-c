@@ -62,7 +62,7 @@ int main() {
 		pid_t pid = fork();
 		assert(pid != -1);
 		if (pid == 0) {
-			assert(close(sockfd) == 0);
+			assert(close(server_fd) == 0);
 
 			char buffer[1024];
 
@@ -77,11 +77,8 @@ int main() {
 			}
 		}
 
-		close(client_fd);
+		close(server_fd);
 	}
-
-	
-	close(server_fd);
 
 	return 0;
 }
