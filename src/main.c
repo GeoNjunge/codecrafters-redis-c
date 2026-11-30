@@ -75,11 +75,12 @@ int main() {
 		
 					send(client_fd, message, strlen(message), 0);
 				}
+				close(client_fd);
+				exit(0);
 			}
 
 			close(client_fd);
-			exit(0);
-		}
+	}
 
 	close(server_fd);
 	return 0;
