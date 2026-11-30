@@ -59,7 +59,7 @@ int main() {
 	char buffer[1024];
 
 	recv(client_fd, buffer, sizeof(buffer), 0);
-	const char* message = "+PONG\r\n"
+	const char* message = "+PONG\r\n";
 
 	send(client_fd, message, strlen(message), 0);
 	
