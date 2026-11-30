@@ -62,7 +62,7 @@ int main() {
 	
 		ssize_t read_bytes = recv(client_fd, buffer, sizeof(buffer), 0);
 
-		if (read_bytes == 0) {break;}
+		if (read_bytes <= 0) break;
 
 		const char* message = "+PONG\r\n";
 	
