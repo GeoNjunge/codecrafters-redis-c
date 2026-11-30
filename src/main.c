@@ -47,28 +47,37 @@ int main() {
 	int connection_backlog = 5;
 
 	while (true) {
-		if (listen(server_fd, connection_backlog) != 0) {
-			printf("Listen failed: %s \n", strerror(errno));
-			return 1;
-		}
+	if (listen(server_fd, connection_backlog) != 0) {
+		printf("Listen failed: %s \n", strerror(errno));
+		return 1;
+	}
 	
-		printf("Waiting for a client to connect...\n");
-		client_addr_len = sizeof(client_addr);
+	printf("Waiting for a client to connect...\n");
+	client_addr_len = sizeof(client_addr);
 	
+	while (true) {
 		int client_fd = accept(server_fd, (struct sockaddr *) &client_addr, &client_addr_len);
-		printf("Client connected\n");
+		printf("Client connected\r\n");
 
-		char buffer[1024];
+		pid_t pid = fork();
+		assert(pid != -1);
+		if (pid == 0) {
+			assert(close(sockfd) == 0);
 
-		while (1) {
-			ssize_t read_bytes = recv(client_fd, buffer, sizeof(buffer), 0);
+			char buffer[1024];
 
-			if (read_bytes <= 0) break;
-
-			const char* message = "+PONG\r\n";
+			while (1) {
+				ssize_t read_bytes = recv(client_fd, buffer, sizeof(buffer), 0);
 	
-			send(client_fd, message, strlen(message), 0);
+				if (read_bytes <= 0) break;
+	
+				const char* message = "+PONG\r\n";
+		
+				send(client_fd, message, strlen(message), 0);
+			}
 		}
+
+		close(client_fd);
 	}
 
 	
