@@ -47,16 +47,15 @@ int main() {
 	
 	int connection_backlog = 5;
 
-	while (true) {
 	if (listen(server_fd, connection_backlog) != 0) {
 		printf("Listen failed: %s \n", strerror(errno));
 		return 1;
 	}
 	
 	printf("Waiting for a client to connect...\n");
-	client_addr_len = sizeof(client_addr);
 	
-		while (true) {
+	while (true) {
+			client_addr_len = sizeof(client_addr);
 			int client_fd = accept(server_fd, (struct sockaddr *) &client_addr, &client_addr_len);
 			printf("Client connected\r\n");
 	
@@ -78,10 +77,10 @@ int main() {
 				}
 			}
 
-		close(server_fd);
+			close(client_fd);
+			exit(0);
 		}
-	}
 
-
+	close(server_fd);
 	return 0;
 }
