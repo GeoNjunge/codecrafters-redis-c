@@ -46,7 +46,7 @@ int main() {
 	
 	int connection_backlog = 5;
 
-	while (True) {
+	while (true) {
 		if (listen(server_fd, connection_backlog) != 0) {
 			printf("Listen failed: %s \n", strerror(errno));
 			return 1;
