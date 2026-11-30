@@ -53,8 +53,15 @@ int main() {
 	printf("Waiting for a client to connect...\n");
 	client_addr_len = sizeof(client_addr);
 	
-	accept(server_fd, (struct sockaddr *) &client_addr, &client_addr_len);
+	int client_fd = accept(server_fd, (struct sockaddr *) &client_addr, &client_addr_len);
 	printf("Client connected\n");
+
+	char buffer[1024];
+
+	recv(client_fd, buffer, sizeof(buffer), 0);
+	const char* message = "+PONG\r\n"
+
+	send(client_fd, message, strlen(message), 0);
 	
 	close(server_fd);
 
