@@ -24,7 +24,7 @@ int parse_input(char *req_str, ssize_t read_bytes, char *req_arr[]) {
 
 		i += 3;
 
-		while (req_str[i] >= '0' && <= '9') {
+		while (req_str[i] >= '0' && req_str[i] <= '9') {
 			len = len * 10 + (req_str[i] - '0');
 			i++;
 		}
@@ -109,7 +109,7 @@ int main() {
 					
 					if (num_args > 0 && strcasecmp(req_arr[0], "ECHO") == 0) {
 						char *arg = req_arr[1];
-						char response[];
+						char response[1024];
 						int res_len = snprintf(response, sizeof(response), "$%zu\r\n%s\r\n", strlen(arg), arg);
 						send(client_fd, response, res_len, 0);	
 					} else {
