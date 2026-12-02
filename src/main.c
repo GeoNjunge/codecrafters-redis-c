@@ -8,7 +8,7 @@
 #include <errno.h>
 #include <unistd.h>
 
-int parse_input(char req_str, ssize_t read_bytes, char *req_arr[]) {
+int parse_input(char *req_str, ssize_t read_bytes, char *req_arr[]) {
 	int i = 1;
 	int total_len = 0;
 
