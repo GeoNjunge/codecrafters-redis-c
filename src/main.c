@@ -8,7 +8,7 @@
 #include <errno.h>
 #include <unistd.h>
 
-char parse_input(const *char req_str) {
+int parse_input(char req_str, ssize_t read_bytes, char *req_arr[]) {
 	int i = 1;
 	int total_len = 0;
 
@@ -32,14 +32,14 @@ char parse_input(const *char req_str) {
 		}
 
 		i += 2;
+		if (i + len >= read_bytes) return -1;
 
 		req_arr[item_idx] = &req_str[i];
 		i += len;
 		req_str[i] = '\0';
+		item_idx++;
 	}
-
-
-		
+	return total_len;	
 }
 
 int main() {
@@ -106,15 +106,19 @@ int main() {
 					if (read_bytes <= 0) break;
 
 
-					const *req_arr[64];
-					const num_args = parse_input(buffer, read_bytes, req_arr); // Parsing input and returning a RESP bulk string
+					char *req_arr[64];
+					int num_args = parse_input(buffer, read_bytes, req_arr); // Parsing input and returning a RESP bulk string
 					
-					if (num_args > 0 && strcasecmp(req_arr[0], "ECHO")) {
-						const *message = 
-					}
-					const char* message = "+PONG\r\n";
+					if (num_args > 0 && strcasecmp(req_arr[0], "ECHO" == 0)) {
+						char *arg = req_arr[1];
+						char response[];
+						int res_len = snprintf(response, sizeof(response), "$%zu\r\n%s\r\n", strlen(arg), arg);
+						send(client_fd, response, res_len, 0);	
+					} else {
+						const char* message = "+PONG\r\n";
 		
-					send(client_fd, message, strlen(message), 0);
+						send(client_fd, message, strlen(message), 0);
+					}
 				}
 				close(client_fd);
 				exit(0);
