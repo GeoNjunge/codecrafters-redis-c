@@ -17,8 +17,6 @@ int parse_input(char *req_str, ssize_t read_bytes, char *req_arr[]) {
 		i++;
 	}
 
-	char *req_arr[total_len];
-
 	int item_idx = 0;
 
 	while (item_idx < total_len) {
@@ -26,7 +24,7 @@ int parse_input(char *req_str, ssize_t read_bytes, char *req_arr[]) {
 
 		i += 3;
 
-		while (req_str[i] >= '0' and <= '9') {
+		while (req_str[i] >= '0' && <= '9') {
 			len = len * 10 + (req_str[i] - '0');
 			i++;
 		}
@@ -109,13 +107,13 @@ int main() {
 					char *req_arr[64];
 					int num_args = parse_input(buffer, read_bytes, req_arr); // Parsing input and returning a RESP bulk string
 					
-					if (num_args > 0 && strcasecmp(req_arr[0], "ECHO" == 0)) {
+					if (num_args > 0 && strcasecmp(req_arr[0], "ECHO") == 0) {
 						char *arg = req_arr[1];
 						char response[];
 						int res_len = snprintf(response, sizeof(response), "$%zu\r\n%s\r\n", strlen(arg), arg);
 						send(client_fd, response, res_len, 0);	
 					} else {
-						const char* message = "+PONG\r\n";
+						const char *message = "+PONG\r\n";
 		
 						send(client_fd, message, strlen(message), 0);
 					}
