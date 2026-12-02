@@ -8,6 +8,40 @@
 #include <errno.h>
 #include <unistd.h>
 
+char parse_input(const *char req_str) {
+	int i = 1;
+	int total_len = 0;
+
+	while (req_str[i] >= '0' && req_str[i] <= '9') {
+		total_len = total_len * 10 + (req_str[i] - '0');
+		i++;
+	}
+
+	char *req_arr[total_len];
+
+	int item_idx = 0;
+
+	while (item_idx < total_len) {
+		int len = 0;
+
+		i += 3;
+
+		while (req_str[i] >= '0' and <= '9') {
+			len = len * 10 + (req_str[i] - '0');
+			i++;
+		}
+
+		i += 2;
+
+		req_arr[item_idx] = &req_str[i];
+		i += len;
+		req_str[i] = '\0';
+	}
+
+
+		
+}
+
 int main() {
 	// Disable output buffering
 	setbuf(stdout, NULL);
@@ -70,7 +104,14 @@ int main() {
 					ssize_t read_bytes = recv(client_fd, buffer, sizeof(buffer), 0);
 		
 					if (read_bytes <= 0) break;
-	
+
+
+					const *req_arr[64];
+					const num_args = parse_input(buffer, read_bytes, req_arr); // Parsing input and returning a RESP bulk string
+					
+					if (num_args > 0 && strcasecmp(req_arr[0], "ECHO")) {
+						const *message = 
+					}
 					const char* message = "+PONG\r\n";
 		
 					send(client_fd, message, strlen(message), 0);
