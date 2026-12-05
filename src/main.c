@@ -152,7 +152,7 @@ int main() {
 
 					} else if (num_args > 1 && strcasecmp(req_arr[0], "SET")) {
 						store_set(req_arr[1], req_arr[2]);
-						const char *message = "$-1\r\n";
+						const char *message = "+OK\r\n";
 		
 						send(client_fd, message, strlen(message), 0);
 
