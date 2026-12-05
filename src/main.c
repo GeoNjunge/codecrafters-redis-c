@@ -39,7 +39,7 @@ void store_set(const char *key, const char *val) {
 const char *store_get(const char *key) {
 	for (int i = 0; i < MAX_ENTRIES; i++) {
 		if (store[i].in_use == 1 && strcmp(store[i].key, key) == 0) {
-			return store[i].value;
+			return store[i].val;
 		} 
 	}
 	
@@ -157,7 +157,7 @@ int main() {
 						send(client_fd, message, strlen(message), 0);
 
 					} else if (num_args > 0 && strcasecmp(req_arr[0], "GET")) {
-						char *res = store_get(req_arr[1]);
+						const char *res = store_get(req_arr[1]);
 
 						if (res) {
 							char response[1024];
