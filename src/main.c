@@ -8,6 +8,44 @@
 #include <errno.h>
 #include <unistd.h>
 
+#define MAX_ENTRIES 1024
+
+typedef struct {
+	char *key,
+	char *val,
+	int in_use;
+} Entry;
+
+Entry store[MAX_ENTRIES];
+void store_set(const char *key, const char *val) {
+	for (int i = 1; i < MAX_ENTRIES; i++) {
+		if (store[i].in_use == 1 && strcmp(store[i].key, key) == 0) {
+			free(store[i].val);
+			store[i].val = strdup(val);
+			return;
+		} 
+	}
+
+	for (int i = 1; i < MAX_ENTRIES; i++) {
+		if (store[i].in_use == 1) {
+			store[i].key = strdup(key);
+			store[i].val = strdup(val);
+			store[i].in_use = 1;
+			return;
+		}	
+	}
+}
+
+const char *store_get(const char *key) {
+	for (int i = 0; i < MAX_ENTRIES; i++) {
+		if (store[i].in_use == 1 && strcmp(store[i].key, key) == 0) {
+			return store[i].value;
+		} 
+	}
+	
+	return NULL;
+}
+
 int parse_input(char *req_str, ssize_t read_bytes, char *req_arr[]) {
 	int i = 1;
 	int total_len = 0;
@@ -103,7 +141,6 @@ int main() {
 		
 					if (read_bytes <= 0) break;
 
-
 					char *req_arr[64];
 					int num_args = parse_input(buffer, read_bytes, req_arr); // Parsing input and returning a RESP bulk string
 					
@@ -112,6 +149,27 @@ int main() {
 						char response[1024];
 						int res_len = snprintf(response, sizeof(response), "$%zu\r\n%s\r\n", strlen(arg), arg);
 						send(client_fd, response, res_len, 0);	
+
+					} elseif (num_args > 1 and strcasecmp(req_arr[0], "SET")) {
+						store_set(req_arr[1], req_arr[2]);
+						const char *message = "$-1\r\n";
+		
+						send(client_fd, message, strlen(message), 0);
+
+					} elseif (num_args > 0 and strcasecmp(req_arr[0], "GET")) {
+						char *res = store_get(req_arr[1]);
+
+						if (res) {
+							char response[1024];
+							int res_len = snprintf(response, sizeof(response), "$%zu\r\n%s\r\n", strlen(res), res);
+							send(client_fd, response, res_len, 0);
+
+						} else {
+							const char *message = "$-1\r\n";
+		
+							send(client_fd, message, strlen(message), 0);
+						}
+						
 					} else {
 						const char *message = "+PONG\r\n";
 		
