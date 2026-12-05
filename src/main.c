@@ -7,6 +7,7 @@
 #include <string.h>
 #include <errno.h>
 #include <unistd.h>
+#include <stdbool.h>
 
 #define MAX_ENTRIES 1024
 
@@ -27,7 +28,7 @@ void store_set(const char *key, const char *val) {
 	}
 
 	for (int i = 1; i < MAX_ENTRIES; i++) {
-		if (store[i].in_use == 1) {
+		if (store[i].in_use == 0) {
 			store[i].key = strdup(key);
 			store[i].val = strdup(val);
 			store[i].in_use = 1;
@@ -37,7 +38,7 @@ void store_set(const char *key, const char *val) {
 }
 
 const char *store_get(const char *key) {
-	for (int i = 0; i < MAX_ENTRIES; i++) {
+	for (int i = 1; i < MAX_ENTRIES; i++) {
 		if (store[i].in_use == 1 && strcmp(store[i].key, key) == 0) {
 			return store[i].val;
 		} 
@@ -150,13 +151,13 @@ int main() {
 						int res_len = snprintf(response, sizeof(response), "$%zu\r\n%s\r\n", strlen(arg), arg);
 						send(client_fd, response, res_len, 0);	
 
-					} else if (num_args > 1 && strcasecmp(req_arr[0], "SET") == 0) {
+					} else if (num_args >= 3 && strcasecmp(req_arr[0], "SET") == 0) {
 						store_set(req_arr[1], req_arr[2]);
 						const char *message = "+OK\r\n";
 		
 						send(client_fd, message, strlen(message), 0);
 
-					} else if (num_args > 0 && strcasecmp(req_arr[0], "GET") == 0) {
+					} else if (num_args >= 2 && strcasecmp(req_arr[0], "GET") == 0) {
 						const char *res = store_get(req_arr[1]);
 
 						if (res) {
