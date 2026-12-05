@@ -150,13 +150,13 @@ int main() {
 						int res_len = snprintf(response, sizeof(response), "$%zu\r\n%s\r\n", strlen(arg), arg);
 						send(client_fd, response, res_len, 0);	
 
-					} else if (num_args > 1 && strcasecmp(req_arr[0], "SET")) {
+					} else if (num_args > 1 && strcasecmp(req_arr[0], "SET") == 0) {
 						store_set(req_arr[1], req_arr[2]);
 						const char *message = "+OK\r\n";
 		
 						send(client_fd, message, strlen(message), 0);
 
-					} else if (num_args > 0 && strcasecmp(req_arr[0], "GET")) {
+					} else if (num_args > 0 && strcasecmp(req_arr[0], "GET") == 0) {
 						const char *res = store_get(req_arr[1]);
 
 						if (res) {
