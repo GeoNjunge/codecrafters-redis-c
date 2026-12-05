@@ -142,7 +142,7 @@ int main() {
 					if (read_bytes <= 0) break;
 
 					char *req_arr[64];
-					int num_args = parse_input(buffer, read_bytes, req_arr); // Parsing input and returning a RESP bulk string
+					int num_args = parse_input(buffer, read_bytes, req_arr); // Parsing input && returning a RESP bulk string
 					
 					if (num_args > 0 && strcasecmp(req_arr[0], "ECHO") == 0) {
 						char *arg = req_arr[1];
@@ -150,13 +150,13 @@ int main() {
 						int res_len = snprintf(response, sizeof(response), "$%zu\r\n%s\r\n", strlen(arg), arg);
 						send(client_fd, response, res_len, 0);	
 
-					} else if (num_args > 1 and strcasecmp(req_arr[0], "SET")) {
+					} else if (num_args > 1 && strcasecmp(req_arr[0], "SET")) {
 						store_set(req_arr[1], req_arr[2]);
 						const char *message = "$-1\r\n";
 		
 						send(client_fd, message, strlen(message), 0);
 
-					} else if (num_args > 0 and strcasecmp(req_arr[0], "GET")) {
+					} else if (num_args > 0 && strcasecmp(req_arr[0], "GET")) {
 						char *res = store_get(req_arr[1]);
 
 						if (res) {
