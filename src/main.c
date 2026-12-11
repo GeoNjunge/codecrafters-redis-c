@@ -8,6 +8,7 @@
 #include <errno.h>
 #include <unistd.h>
 #include <stdbool.h>
+#include <sys/time.h>
 
 #define MAX_ENTRIES 1024
 
@@ -15,36 +16,59 @@ typedef struct {
 	char *key;
 	char *val;
 	int in_use;
+	long long expires_at_ms;
 } Entry;
 
-Entry store[MAX_ENTRIES];
-void store_set(const char *key, const char *val) {
-	for (int i = 1; i < MAX_ENTRIES; i++) {
-		if (store[i].in_use == 1 && strcmp(store[i].key, key) == 0) {
-			free(store[i].val);
-			store[i].val = strdup(val);
-			return;
-		} 
-	}
+long long current_time_ms() {
+	struct timeval tv;
+	gettimeofday(&tv, NULL);
+	return (long long)tv.tv_sec * 1000 + (tv.tv_usec/1000);
+}
 
-	for (int i = 1; i < MAX_ENTRIES; i++) {
-		if (store[i].in_use == 0) {
-			store[i].key = strdup(key);
-			store[i].val = strdup(val);
-			store[i].in_use = 1;
-			return;
-		}	
-	}
+Entry store[MAX_ENTRIES];
+void store_set(const char *key, const char *val, long long ttl_ms) {
+        for (int i = 1; i < MAX_ENTRIES; i++) {
+                if (store[i].in_use == 1 && strcmp(store[i].key, key) == 0) {
+                        free(store[i].val);
+                        store[i].val = strdup(val);
+						if (ttl_ms > 0) {
+							store[i].expires_at_ms = current_time_ms() + ttl_ms;
+						} else {
+							store[i].expires_at_ms = 0;
+						}
+						return;
+				}
+        }
+
+        for (int i = 1; i < MAX_ENTRIES; i++) {
+                if (store[i].in_use == 0 && ttl_ms > 0) {
+                        store[i].key = strdup(key);
+                        store[i].val = strdup(val);
+                        store[i].in_use = 1;
+			if (ttl_ms > 0) {store[i].expires_at_ms = current_time_ms() + ttl_ms;}
+			else {store[i].expires_at_ms = 0;}
+                        return;
+                }
+        }
 }
 
 const char *store_get(const char *key) {
-	for (int i = 1; i < MAX_ENTRIES; i++) {
-		if (store[i].in_use == 1 && strcmp(store[i].key, key) == 0) {
-			return store[i].val;
-		} 
-	}
-	
-	return NULL;
+        for (int i = 1; i < MAX_ENTRIES; i++) {
+                if (store[i].in_use == 1 && strcmp(store[i].key, key) == 0) {
+			if (store[i].expires_at_ms > 0 && current_time_ms() >= store[i].expires_at_ms) {
+				free(store[i].key);
+                		free(store[i].val);
+                		store[i].key = NULL;
+                		store[i].val = NULL;
+                		store[i].in_use = 0;
+                		store[i].expires_at_ms = 0;
+                		return NULL; 	
+			}
+                        return store[i].val;
+                }
+        }
+
+        return NULL;
 }
 
 int parse_input(char *req_str, ssize_t read_bytes, char *req_arr[]) {
@@ -152,10 +176,21 @@ int main() {
 						send(client_fd, response, res_len, 0);	
 
 					} else if (num_args >= 3 && strcasecmp(req_arr[0], "SET") == 0) {
-						store_set(req_arr[1], req_arr[2]);
-						const char *message = "+OK\r\n";
-		
-						send(client_fd, message, strlen(message), 0);
+						long long ttl_ms = 0;
+						if (num_args >= 5) {
+							long long raw_ttl = atoll(req_arr[4]);
+							if (strcasecmp(req_arr[3], "PX") == 0) {
+								ttl_ms = raw_ttl;
+							} else if (strcasecmp(req_arr[3], "EX") == 0) {
+								ttl_ms = raw_ttl * 1000;
+							} else {
+								ttl_ms = 0;
+							}
+						}
+
+						store_set(req_arr[1], req_arr[2], ttl_ms);
+                        const char *message = "+OK\r\n";
+                        send(client_fd, message, strlen(message), 0);
 
 					} else if (num_args >= 2 && strcasecmp(req_arr[0], "GET") == 0) {
 						const char *res = store_get(req_arr[1]);
