@@ -27,7 +27,7 @@ long long current_time_ms() {
 
 Entry store[MAX_ENTRIES];
 void store_set(const char *key, const char *val, long long ttl_ms) {
-        for (int i = 1; i < MAX_ENTRIES; i++) {
+        for (int i = 0; i < MAX_ENTRIES; i++) {
                 if (store[i].in_use == 1 && strcmp(store[i].key, key) == 0) {
                         free(store[i].val);
                         store[i].val = strdup(val);
@@ -40,31 +40,30 @@ void store_set(const char *key, const char *val, long long ttl_ms) {
 				}
         }
 
-        for (int i = 1; i < MAX_ENTRIES; i++) {
-                if (store[i].in_use == 0 && ttl_ms > 0) {
+        for (int i = 0; i < MAX_ENTRIES; i++) {
+                if (store[i].in_use == 0) {
                         store[i].key = strdup(key);
                         store[i].val = strdup(val);
                         store[i].in_use = 1;
-			if (ttl_ms > 0) {store[i].expires_at_ms = current_time_ms() + ttl_ms;}
-			else {store[i].expires_at_ms = 0;}
+						if (ttl_ms > 0) {store[i].expires_at_ms = current_time_ms() + ttl_ms;}
+						else {store[i].expires_at_ms = 0;}
                         return;
                 }
         }
 }
 
 const char *store_get(const char *key) {
-        for (int i = 1; i < MAX_ENTRIES; i++) {
+        for (int i = 0; i < MAX_ENTRIES; i++) {
                 if (store[i].in_use == 1 && strcmp(store[i].key, key) == 0) {
-			if (store[i].expires_at_ms > 0 && current_time_ms() >= store[i].expires_at_ms) {
-				free(store[i].key);
+					if (store[i].expires_at_ms > 0 && current_time_ms() >= store[i].expires_at_ms) {
+						free(store[i].key);
                 		free(store[i].val);
                 		store[i].key = NULL;
                 		store[i].val = NULL;
                 		store[i].in_use = 0;
                 		store[i].expires_at_ms = 0;
                 		return NULL; 	
-			}
-                        return store[i].val;
+					} else {return store[i].val;}
                 }
         }
 
