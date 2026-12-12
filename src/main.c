@@ -259,7 +259,10 @@ int main() {
 						}
 
 						char response[1024];
-						int new_size = list_rpush(&lists[target_idx], req_arr[2]);
+						int new_size = 0;
+						for (int i = 2; i < num_args; i++) {
+							new_size = list_rpush(&lists[target_idx], req_arr[2]);
+						}
 						int res_len = snprintf(response, sizeof(response), ":%d\r\n", new_size);
                         send(client_fd, response, res_len, 0);
 						
