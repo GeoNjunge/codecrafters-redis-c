@@ -19,6 +19,39 @@ typedef struct {
 	long long expires_at_ms;
 } Entry;
 
+typedef struct {
+	char *key;
+    char **items;
+    int size;
+    int capacity;
+    int in_use;
+} Stringlist;
+
+Stringlist list(const char *key) {
+	Stringlist new_list = {
+		.key = strdup(key),
+		.items = NULL,
+		.size = 0,
+		.capacity = 0,
+		.in_use = 1
+	};
+	return new_list;
+}
+
+Stringlist lists[MAX_ENTRIES];
+
+int list_rpush(Stringlist *list, const char *item) {
+	if (list->size == list->capacity) {
+		int new_cap = (list->capacity == 0)? 4 : list->capacity * 2;
+		list->items = realloc(list->items, new_cap * sizeof(char *));
+		list->capacity = new_cap;
+	}
+
+	list->items[list->size] = strdup(item);
+	list->size++;
+	return list->size;
+}
+
 long long current_time_ms() {
 	struct timeval tv;
 	gettimeofday(&tv, NULL);
@@ -204,6 +237,31 @@ int main() {
 		
 							send(client_fd, message, strlen(message), 0);
 						}
+
+					} else if (num_args >= 2 && strcasecmp(req_arr[0], "RPUSH") == 0) {
+						
+						int target_idx = -1;
+						for (int i = 0; i < MAX_ENTRIES - 1; i++) {
+							if ((lists[i].in_use == 1) && strcmp(lists[i].key, req_arr[1]) == 0) {
+								target_idx = i;
+								break;
+							}
+						}
+
+						if (target_idx == -1) {
+							for (int i = 0; i < MAX_ENTRIES - 1; i++) {
+								if (lists[i].in_use == 0) {
+									lists[i] = list(req_arr[1]);
+									target_idx = i;
+									break;
+								}
+							}
+						}
+
+						char response[1024];
+						int new_size = list_rpush(&lists[target_idx], req_arr[2]);
+						int res_len = snprintf(response, sizeof(response), ":%d\r\n", new_size);
+                        send(client_fd, response, res_len, 0);
 						
 					} else {
 						const char *message = "+PONG\r\n";
