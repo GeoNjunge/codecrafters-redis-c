@@ -268,7 +268,7 @@ int main() {
 					} else if (num_args >= 2 && strcasecmp(req_arr[0], "LRANGE") == 0) {
 						int target_idx = -1;
 						for (int i = 0; i < MAX_ENTRIES; i++) {
-							if ((strcmp(lists[i].key, req_arr[1]) == 0) && lists[i].in_use == 1) {
+							if (lists[i].in_use == 1 && (strcmp(lists[i].key, req_arr[1]) == 0)) {
 								target_idx = i;
 								break;
 							}
