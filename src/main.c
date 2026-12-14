@@ -261,11 +261,54 @@ int main() {
 						char response[1024];
 						int new_size = 0;
 						for (int i = 2; i < num_args; i++) {
-							new_size = list_rpush(&lists[target_idx], req_arr[2]);
+							new_size = list_rpush(&lists[target_idx], req_arr[i]);
 						}
 						int res_len = snprintf(response, sizeof(response), ":%d\r\n", new_size);
                         send(client_fd, response, res_len, 0);
-						
+					} else if (num_args >= 2 && strcasecmp(req_arr[0], "LRANGE") == 0) {
+						int target_idx = -1;
+						for (int i = 0; i < MAX_ENTRIES; i++) {
+							if ((strcmp(lists[i].key, req_arr[1]) == 0) && lists[i].in_use == 1) {
+								target_idx = i;
+								break;
+							}
+						}
+
+						char response[1024];
+						size_t offset = 0;
+
+						if (target_idx == -1) {
+							offset += (size_t)snprintf(response + offset, sizeof(response) - offset, "*0\r\n");
+						} else {
+							Stringlist target = lists[target_idx];
+							int len = target.size;
+							int start = atoi(req_arr[2]);
+							int stop = atoi(req_arr[3]);
+
+							// 1. Handle negative indices (e.g., -1 means the last element)
+							if (start < 0) start = len + start;
+							if (stop < 0) stop = len + stop;
+
+							// 2. Clamp indices to valid array bounds
+							if (start < 0) start = 0;
+							if (stop >= len) stop = len - 1;
+
+							if (len == 0 || start > stop || start >= len) {
+								offset += snprintf(response + offset, sizeof(response) - offset, "*0\r\n");
+							} else {
+								int num_elements = stop - start + 1;
+								offset += snprintf(response + offset, sizeof(response) - offset, "*%d\r\n", num_elements);
+
+								for (int i = start; i <= stop; i++) {
+									char *current_str = target.items[i];
+									int written = snprintf(response + offset, sizeof(response) - offset, "$%zu\r\n%s\r\n", strlen(current_str), current_str);
+									offset += (size_t)written;
+								}
+							}
+						}
+
+						send(client_fd, response, offset, 0);
+
 					} else {
 						const char *message = "+PONG\r\n";
 		
