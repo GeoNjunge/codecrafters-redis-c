@@ -52,6 +52,19 @@ int list_rpush(Stringlist *list, const char *item) {
 	return list->size;
 }
 
+int list_lpush(Stringlist *list, const char *item) {
+	if (list->size == list->capacity) {
+		int new_cap = (list->capacity == 0)? 4 : list->capacity * 2;
+		list->items = realloc(list->items, new_cap * sizeof(char *));
+		list->capacity = new_cap;
+	}
+
+	memmove(&list->items[1], &list->items[0], list->size * sizeof(char *));
+	list->items[0] = strdup(item);
+	list->size++;
+	return list->size;
+}
+
 long long current_time_ms() {
 	struct timeval tv;
 	gettimeofday(&tv, NULL);
@@ -265,6 +278,34 @@ int main() {
 						}
 						int res_len = snprintf(response, sizeof(response), ":%d\r\n", new_size);
                         send(client_fd, response, res_len, 0);
+					} else if (num_args >= 2 && strcasecmp(req_arr[0], "LPUSH") == 0) {
+						
+						int target_idx = -1;
+						for (int i = 0; i < MAX_ENTRIES - 1; i++) {
+							if ((lists[i].in_use == 1) && strcmp(lists[i].key, req_arr[1]) == 0) {
+								target_idx = i;
+								break;
+							}
+						}
+
+						if (target_idx == -1) {
+							for (int i = 0; i < MAX_ENTRIES - 1; i++) {
+								if (lists[i].in_use == 0) {
+									lists[i] = list(req_arr[1]);
+									target_idx = i;
+									break;
+								}
+							}
+						}
+
+						char response[1024];
+						int new_size = 0;
+						for (int i = 2; i < num_args; i++) {
+							new_size = list_lpush(&lists[target_idx], req_arr[i]);
+						}
+						int res_len = snprintf(response, sizeof(response), ":%d\r\n", new_size);
+                        send(client_fd, response, res_len, 0);
+
 					} else if (num_args >= 2 && strcasecmp(req_arr[0], "LRANGE") == 0) {
 						int target_idx = -1;
 						for (int i = 0; i < MAX_ENTRIES; i++) {
