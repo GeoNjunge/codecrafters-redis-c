@@ -306,6 +306,24 @@ int main() {
 						int res_len = snprintf(response, sizeof(response), ":%d\r\n", new_size);
                         send(client_fd, response, res_len, 0);
 
+					} else if (num_args >= 2 && strcasecmp(req_arr[0], "LLEN") == 0) {
+						
+						int target_idx = -1;
+						for (int i = 0; i < MAX_ENTRIES - 1; i++) {
+							if ((lists[i].in_use == 1) && strcmp(lists[i].key, req_arr[1]) == 0) {
+								target_idx = i;
+								break;
+							}
+						}
+
+						int size = 0;
+						if (target_idx != -1) {
+							size = lists[target_idx].size;
+						}
+
+						char response[1024];	
+						int res_len = snprintf(response, sizeof(response), ":%d\r\n", size);
+						send(client_fd, response, res_len, 0);
 					} else if (num_args >= 2 && strcasecmp(req_arr[0], "LRANGE") == 0) {
 						int target_idx = -1;
 						for (int i = 0; i < MAX_ENTRIES; i++) {
