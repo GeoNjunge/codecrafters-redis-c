@@ -328,6 +328,8 @@ int main() {
 									(lists[target_idx].size - 1) * sizeof(char *));
 							}
 
+							lists[target_idx].size--;
+
 							char response[1024];
 							int res_len = snprintf(response, sizeof(response), "$%zu\r\n%s\r\n", strlen(popped), popped);
 							send(client_fd, response, res_len, 0);
