@@ -109,7 +109,9 @@ const char *store_get(const char *key) {
                 		store[i].in_use = 0;
                 		store[i].expires_at_ms = 0;
                 		return NULL; 	
-					} else {return store[i].val;}
+					} else {
+						return store[i].val;
+					}
                 }
         }
 
@@ -320,22 +322,63 @@ int main() {
 							const char* message = "$-1\r\n";
 							send(client_fd, message, strlen(message), 0);
 						} else {
-							char *popped = lists[target_idx].items[0];
+							char response[1024];	
+							int offset = 0;
+							int count = atoi(req_arr[2]);
 
-							if (lists[target_idx].size > 1) {
-								memmove(&lists[target_idx].items[0], 
-									&lists[target_idx].items[1],
-									(lists[target_idx].size - 1) * sizeof(char *));
+							if (count >= lists[target_idx].size) {
+								count = lists[target_idx].size;
 							}
 
-							lists[target_idx].size--;
+							offset += snprintf(response + offset, sizeof(response) - offset, "*%d\r\n", count);
 
-							char response[1024];
-							int res_len = snprintf(response, sizeof(response), "$%zu\r\n%s\r\n", strlen(popped), popped);
-							send(client_fd, response, res_len, 0);
-							free(popped);
+							for (int i = 0; i < count; i++)  {
+								char *popped = lists[target_idx].items[i];
+
+								offset += snprintf(response + offset, sizeof(response) - offset, "$%zu\r\n%s\r\n", strlen(popped), popped);
+								free(popped);		
+								lists[target_idx].items[i] = NULL;				
+							}
+
+							memmove(&lists[target_idx].items[0], 
+										&lists[target_idx].items[count],
+										(lists[target_idx].size - count) * sizeof(char *));
+
+							lists[target_idx].size -= count;
+							send(client_fd, response, offset, 0);
+						}
+					} else if (num_args >= 2 && strcasecmp(req_arr[0], "LINDEX") == 0) {
+						// args - key
+						// check if key is valid (exists and in use)
+						// if negative convert to positive with list[target_idx]->size + value
+						// return the value at that index
+						int target_idx = -1;
+						for (int i = 0; i < MAX_ENTRIES - 1; i++) {
+							if ((lists[i].in_use == 1) && strcmp(lists[i].key, req_arr[1]) == 0) {
+								target_idx = i;
+								break;
+							}
 						}
 
+						if (target_idx == -1) {
+							const char* message = "$-1\r\n";
+							send(client_fd, message, strlen(message), 0);
+						} else {
+							int index = atoi(req_arr[2]);
+							if (index < 0) {
+								index = index + lists[target_idx].size;
+							}
+
+							if (index >= lists[target_idx].size || index < 0) {
+								const char *message = "$-1\r\n";
+								send(client_fd, message, strlen(message), 0);
+							}
+
+							char response[1024];
+							char *val = lists[target_idx].items[index];
+							int res_len = snprintf(response, sizeof(response), "$%zu\r\n%s\r\n", strlen(val), val);
+							send(client_fd, response, res_len, 0);
+						}
 					} else if (num_args >= 2 && strcasecmp(req_arr[0], "LLEN") == 0) {
 						
 						int target_idx = -1;
