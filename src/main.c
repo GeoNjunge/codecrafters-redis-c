@@ -319,8 +319,13 @@ int main() {
 						}
 
 						if (target_idx == -1 || lists[target_idx].size == 0) {
-							const char* message = "$-1\r\n";
-							send(client_fd, message, strlen(message), 0);
+							if (num_args == 2) {
+								const char* message = "$-1\r\n";
+								send(client_fd, message, strlen(message), 0);
+							} else {
+								const char* message = "*0\r\n";
+								send(client_fd, message, strlen(message), 0);
+							}
 						} else {
 	
 							char response[1024];	
@@ -328,31 +333,41 @@ int main() {
 							int count = 0;
 
 							if (num_args == 2) {
-								count = 1;
-							} else {
-								count = atoi(req_arr[2]);
-							}
-							
-							if (count >= lists[target_idx].size) {
-								count = lists[target_idx].size;
-							}
+								char *popped = lists[target_idx].items[0];
 
-							offset += snprintf(response + offset, sizeof(response) - offset, "*%d\r\n", count);
-
-							for (int i = 0; i < count; i++)  {
-								char *popped = lists[target_idx].items[i];
-
-								offset += snprintf(response + offset, sizeof(response) - offset, "$%zu\r\n%s\r\n", strlen(popped), popped);
+								int res_len = snprintf(response, sizeof(response), "$%zu\r\n%s\r\n", strlen(popped), popped);
 								free(popped);		
-								lists[target_idx].items[i] = NULL;				
+								memmove(&lists[target_idx].items[0], 
+										&lists[target_idx].items[1],
+										(lists[target_idx].size - 1) * sizeof(char *));
+
+								lists[target_idx].size--;
+								send(client_fd, response, res_len, 0);
+
+							} else if (num_args == 3) {
+								count = atoi(req_arr[2]);								
+								
+								if (count >= lists[target_idx].size) {
+									count = lists[target_idx].size;
+								}
+
+								offset += snprintf(response + offset, sizeof(response) - offset, "*%d\r\n", count);
+
+								for (int i = 0; i < count; i++)  {
+									char *popped = lists[target_idx].items[i];
+
+									offset += snprintf(response + offset, sizeof(response) - offset, "$%zu\r\n%s\r\n", strlen(popped), popped);
+									free(popped);		
+									lists[target_idx].items[i] = NULL;				
+								}
+
+								memmove(&lists[target_idx].items[0], 
+											&lists[target_idx].items[count],
+											(lists[target_idx].size - count) * sizeof(char *));
+
+								lists[target_idx].size -= count;
+								send(client_fd, response, offset, 0);
 							}
-
-							memmove(&lists[target_idx].items[0], 
-										&lists[target_idx].items[count],
-										(lists[target_idx].size - count) * sizeof(char *));
-
-							lists[target_idx].size -= count;
-							send(client_fd, response, offset, 0);
 						}
 					} else if (num_args >= 2 && strcasecmp(req_arr[0], "LINDEX") == 0) {
 						// args - key
