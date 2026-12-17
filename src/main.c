@@ -322,10 +322,17 @@ int main() {
 							const char* message = "$-1\r\n";
 							send(client_fd, message, strlen(message), 0);
 						} else {
+	
 							char response[1024];	
 							int offset = 0;
-							int count = atoi(req_arr[2]);
+							int count = 0;
 
+							if (num_args == 2) {
+								count = 1;
+							} else {
+								count = atoi(req_arr[2]);
+							}
+							
 							if (count >= lists[target_idx].size) {
 								count = lists[target_idx].size;
 							}
