@@ -511,7 +511,7 @@ int main()
 						for (int i = 0; i < MAX_ENTRIES; i++)
 						{
 
-							if (blocked_lists[i].active == 1 && strcmp(blocked_lists[i].key, req_arr) == 0)
+							if (blocked_lists[i].active == 1 && strcmp(blocked_lists[i].key, req_arr[1]) == 0)
 							{
 								char *popped = list_lpop(&lists[target_idx]);
 								char blpop_response[1024];
